@@ -83,7 +83,16 @@ function makePDF(w,inicio,fin){
   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(20,20,20);
   doc.text(document.getElementById('empresa').value.toUpperCase(),W/2,14,{align:'center'});
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,80,80);
-  doc.text(document.getElementById('patron').value,W/2,21,{align:'center'});
+  
+  const patronStr = document.getElementById('patron').value;
+  const rfcStr = document.getElementById('rfc') ? document.getElementById('rfc').value.trim() : '';
+  const regimenStr = document.getElementById('regimen') ? document.getElementById('regimen').value.trim() : '';
+  
+  let pText = patronStr;
+  if (rfcStr) pText += `   |   RFC: ${rfcStr}`;
+  if (regimenStr) pText += `   |   Régimen: ${regimenStr}`;
+  
+  doc.text(pText,W/2,21,{align:'center'});
   const dirLines=doc.splitTextToSize(document.getElementById('direccion').value,pw);
   doc.text(dirLines,W/2,27,{align:'center'});
   doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);doc.line(ml,44,W-mr,44);
