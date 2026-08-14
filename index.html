@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="recibo.png">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" rel="stylesheet">
+    <title>Generador de recibos</title>
+</head>
+
+<body>
+    <div class="app">
+        <div class="app-header">
+            <h2>Generador de recibos de nómina</h2>
+            <p>Frozen Carriers — un PDF por trabajador por periodo semanal</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon icon-e">E</div>
+                <span class="card-title">Datos del patrón</span>
+            </div>
+            <div class="card-body">
+                <div class="fields-grid col-2" style="margin-bottom:12px">
+                    <div class="field">
+                        <label>Empresa</label>
+                        <input id="empresa" value="FROZEN CARRIERS" />
+                    </div>
+                    <div class="field">
+                        <label>Patrón</label>
+                        <input id="patron" value="CORONEL EQUIZ KARLA RENE (PATRON)" />
+                    </div>
+                </div>
+                <div class="fields-grid col-1">
+                    <div class="field">
+                        <label>Dirección</label>
+                        <input id="direccion"
+                            value="Calle Mision de la paz 14029, Col. Zona urbana Rio Tijuana, TIJUANA, B. C." />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon icon-p">P</div>
+                <span class="card-title">Periodo de pago</span>
+            </div>
+            <div class="card-body">
+                <div class="fields-grid col-2">
+                    <div class="field">
+                        <label>Fecha inicio del primer periodo</label>
+                        <input type="date" id="fecha_inicio" />
+                    </div>
+                    <div class="field">
+                        <label>Semanas a generar</label>
+                        <input type="number" id="num_semanas" value="1" min="1" max="52" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon icon-t">T</div>
+                <span class="card-title">Trabajadores</span>
+            </div>
+            <div class="card-body">
+                <div id="workers-list"></div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-add" onclick="addWorker()" style="flex:1;">+ Agregar trabajador</button>
+                    <button class="btn-add" onclick="clearAllWorkers()"
+                        style="flex:0 0 auto; color:#e05555; border-color:#5a2020;">Limpiar todos</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-gen" id="btn-gen-nomina" onclick="generate()" style="margin-bottom: 12px;">Generar recibos
+            PDF</button>
+
+        <div class="app-header" style="margin-top: 2.5rem; border-top: 1px dashed var(--border); padding-top: 2.5rem;">
+            <h2>Reporte de Combustible</h2>
+            <p>Calcula el consumo total por "Site State"</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background:#3a1a42;color:#d55bcf">A</div>
+                <span class="card-title">Análisis de Combustible</span>
+            </div>
+            <div class="card-body">
+                <div class="fields-grid col-1" style="margin-bottom:12px">
+                    <div class="field">
+                        <label>Archivo CSV/XLSX (Site State, Quantity)</label>
+                        <input type="file" id="csv_file" accept=".csv, .xlsx, .xls" onchange="handleCSV(event)"
+                            style="padding: 6px 12px; cursor: pointer;" />
+                    </div>
+                </div>
+                <div class="fields-grid col-2" id="csv-results-area" style="display:none;">
+                    <div class="field">
+                        <div class="field-header">
+                            <label>Seleccionar Site State</label>
+                            <div class="action-links">
+                                <button type="button" class="btn-action-small btn-blue"
+                                    onclick="selectAllStates(event)">Todos</button>
+                                <button type="button" class="btn-action-small btn-red"
+                                    onclick="deselectAllStates(event)">Ninguno</button>
+                            </div>
+                        </div>
+                        <div id="csv_city_container"
+                            style="height:140px; overflow-y:auto; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; background: var(--bg-field); display: flex; flex-direction: column; gap: 6px;">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Resultados</label>
+                        <div class="table-container">
+                            <table class="fuel-table">
+                                <thead>
+                                    <tr>
+                                        <th>Site State</th>
+                                        <th style="text-align: right;">Total Quantity</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="csv_results_body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-gen" id="btn-fuel-pdf"
+                    style="margin-top:12px; display:none; background:#4a2254; color:#fff;"
+                    onclick="generateFuelPDF()">Generar PDF de Análisis</button>
+            </div>
+        </div>
+
+        <!-- Digitalizador de Imagen a PDF -->
+        <div class="app-header" style="margin-top: 2.5rem; border-top: 1px dashed var(--border); padding-top: 2.5rem;">
+            <h2>Digitalizador de Imagen a PDF</h2>
+            <p>Convierte tus archivos JPG o PNG a un formato PDF óptimo</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background:#162e2b;color:#4ed99c">I</div>
+                <span class="card-title">Digitalizar Imagen</span>
+            </div>
+            <div class="card-body">
+                <div class="fields-grid col-1" style="margin-bottom:12px">
+                    <div class="field">
+                        <label>Seleccionar Imagen (JPG, JPEG, PNG)</label>
+                        <div class="drop-zone" id="image-drop-zone">
+                            <div class="drop-zone-icon">🖼️</div>
+                            <div class="drop-zone-text"><span class="drop-zone-text-bold">Haz clic para buscar</span> o
+                                arrastra tu imagen aquí</div>
+                            <div class="drop-zone-text" style="font-size:11px; margin-top:-4px;">Formatos soportados:
+                                JPG, JPEG, PNG</div>
+                        </div>
+                        <input type="file" id="image_file" accept="image/jpeg, image/jpg, image/png"
+                            style="display:none;" />
+                    </div>
+                </div>
+
+                <div id="image-preview-area" style="display:none; margin-bottom:12px;">
+                    <div class="preview-container">
+                        <img id="img-thumb" class="preview-thumb" src="" alt="Vista previa" />
+                        <div class="preview-info">
+                            <div class="preview-name" id="img-name">nombre_de_archivo.jpg</div>
+                            <div class="preview-details" id="img-details">0 KB | 0x0 px</div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-dl" id="btn-crop-start"
+                                style="padding: 6px 12px; border-color: rgba(78, 217, 156, 0.2); color: #4ed99c;">Recortar</button>
+                            <button class="btn-del" id="btn-remove-image" style="padding: 6px 12px;">Eliminar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editor de Recorte (Oculto por defecto) -->
+                <div id="image-editor-area" style="display:none; margin-bottom:12px;">
+                    <div class="editor-container"
+                        style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; background: var(--bg-field);">
+                        <label
+                            style="font-size: 10px; font-weight: 600; color: var(--text-label); text-transform: uppercase; margin-bottom: 8px; display: block;">Recortar
+                            Imagen</label>
+                        <div class="cropper-wrapper"
+                            style="max-height: 320px; overflow: hidden; background: #111; border-radius: 6px; margin-bottom: 12px; display: flex; justify-content: center; align-items: center;">
+                            <img id="cropper-image" src=""
+                                style="max-width: 100%; max-height: 320px; display: block;" />
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-gen" id="btn-crop-apply"
+                                style="flex: 1; padding: 8px 12px; font-size: 13px; background: #162e2b; color: #4ed99c; border: 1px solid rgba(78, 217, 156, 0.2); margin:0;">Aplicar
+                                Recorte</button>
+                            <button class="btn-del" id="btn-crop-cancel"
+                                style="flex: 0 0 auto; padding: 8px 16px;">Cancelar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fields-grid col-2" id="pdf-options-area" style="display:none; margin-bottom:12px;">
+                    <div class="field">
+                        <label>Tamaño de página</label>
+                        <select id="pdf_page_size">
+                            <option value="original">Ajustar a imagen (Original)</option>
+                            <option value="letter">Carta (US Letter)</option>
+                            <option value="legal">Oficio (US Legal)</option>
+                            <option value="a3">A3</option>
+                            <option value="a4">A4</option>
+                            <option value="a5">A5</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Margen de página</label>
+                        <select id="pdf_margin">
+                            <option value="none">Sin margen (0 px / 0 mm)</option>
+                            <option value="normal">Margen normal (20 px / 15 mm)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Orientación</label>
+                        <select id="pdf_orientation">
+                            <option value="auto">Automático (según imagen)</option>
+                            <option value="portrait">Vertical (Portrait)</option>
+                            <option value="landscape">Horizontal (Landscape)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Filtro de color</label>
+                        <select id="pdf_color_mode">
+                            <option value="color">A color (Original)</option>
+                            <option value="grayscale">Blanco y negro (Escala de grises)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn-gen" id="btn-gen-image-pdf"
+                    style="margin-top:12px; display:none; background:#162e2b; color:#4ed99c; border: 1px solid rgba(78, 217, 156, 0.2);">Generar
+                    PDF</button>
+            </div>
+        </div>        <!-- Reporte Anual de Gastos -->
+        <div class="app-header" style="margin-top: 2.5rem; border-top: 1px dashed var(--border); padding-top: 2.5rem;">
+            <h2>Reporte Anual de Gastos</h2>
+            <p>Sube tu archivo Excel o CSV, asigna las columnas y genera un reporte consolidado automáticamente</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background:#153a24;color:#4ed98c">$</div>
+                <span class="card-title">Importar y Analizar Gastos</span>
+            </div>
+            <div class="card-body">
+
+                <!-- Zona de carga -->
+                <div class="fields-grid col-1" style="margin-bottom:12px">
+                    <div class="field">
+                        <label>Archivo de Gastos (XLSX, XLS, CSV)</label>
+                        <div class="drop-zone" id="expense-drop-zone" style="border-color: rgba(78, 217, 140, 0.3);">
+                            <div class="drop-zone-icon">📊</div>
+                            <div class="drop-zone-text" id="expense-drop-label"><span class="drop-zone-text-bold">Haz clic para buscar</span> o arrastra tu archivo aquí</div>
+                            <div class="drop-zone-text" style="font-size:11px; margin-top:-4px;">Formatos soportados: XLSX, XLS, CSV</div>
+                        </div>
+                        <input type="file" id="expense_file" accept=".xlsx,.xls,.csv" style="display:none;"/>
+                    </div>
+                </div>
+
+
+                <!-- Dashboard de análisis -->
+                <div id="expense-analysis-dashboard" style="display:none;">
+
+                    <!-- KPI Cards -->
+                    <div class="expense-kpi-grid" style="margin-bottom:16px;">
+                        <div class="expense-kpi-card">
+                            <div class="expense-kpi-label">Total de Registros</div>
+                            <div class="expense-kpi-value" id="kpi-total-records">0</div>
+                        </div>
+                        <div class="expense-kpi-card">
+                            <div class="expense-kpi-label">Gasto Total</div>
+                            <div class="expense-kpi-value" id="kpi-total-amount">$0.00</div>
+                        </div>
+                        <div class="expense-kpi-card">
+                            <div class="expense-kpi-label">Mayor Categoría</div>
+                            <div class="expense-kpi-value" id="kpi-top-category" style="font-size:12px;">—</div>
+                        </div>
+                        <div class="expense-kpi-card">
+                            <div class="expense-kpi-label">Mes con más Gasto</div>
+                            <div class="expense-kpi-value" id="kpi-top-month" style="font-size:12px;">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla resumen Mes x Categoría -->
+                    <div style="font-size:10px; font-weight:600; color:var(--text-label); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Resumen por Mes</div>
+                    <div class="table-container" style="max-height:240px; margin-bottom:16px; overflow-x:auto;">
+                        <table class="fuel-table" id="expense-summary-table">
+                            <thead id="expense-summary-head"></thead>
+                            <tbody id="expense-summary-body"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Acciones -->
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                        <button class="btn-gen" style="flex:1; margin:0; min-width:180px; background:linear-gradient(135deg,#c43b3b,#a32f2f);" onclick="exportExpensesToPDF()">📄 Descargar Reporte PDF</button>
+                        <button class="btn-gen btn-excel" style="flex:1; margin:0; min-width:180px;" onclick="exportExpensesToExcel()">📥 Generar Reporte Excel</button>
+                        <button class="btn-del" style="flex:0 0 auto;" onclick="clearExpenseAnalysis()">Limpiar</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+
+        <div class="receipts-area" id="receipts-area">
+            <div
+                style="display:flex; justify-content:space-between; align-items:center; margin-top:1.25rem; margin-bottom:8px;">
+                <div class="receipts-label" style="margin-top:0; margin-bottom:0;">Recibos generados</div>
+                <button class="btn-del" onclick="clearReceipts()">Limpiar recibos</button>
+            </div>
+            <div id="receipts-list"></div>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
